@@ -305,7 +305,7 @@ button,.btn,.chip,.tab{-webkit-tap-highlight-color:transparent;touch-action:mani
 const DEFAULTS = {
   clientId: "974a144d-46fc-4077-863a-095b0e0cca71", // Entra app registration (Application/client) ID
   tenant:   "common",                 // "common", "consumers", "organizations" or a tenant GUID
-  filePath: "Household Tracker.xlsx", // path inside OneDrive, e.g. "Household/Household Tracker.xlsx"
+  filePath: "Code/Chores/2026_Household_Tracker.xlsx", // fixed path inside OneDrive, same on every device
   currency: "₱"
 };
 const SCOPES = ["Files.ReadWrite", "User.Read"];
@@ -317,6 +317,7 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 const cfg = Object.assign({}, DEFAULTS, store.get("hh-cfg") || {});
+cfg.filePath = DEFAULTS.filePath; // always use the fixed workbook path, ignore any saved per-device path
 
 /* ---------- state ---------- */
 let state = store.get("hh-data") || { chores:[], choreLog:[], items:[], purchases:[] };
@@ -823,20 +824,19 @@ $("#btnSettings").onclick = settingsForm;
 
 function settingsForm(){
   openForm({title:"⚙ Settings", submit:"Save & reload",
-    help:`Register this page as a <b>Single-page application</b> in Entra and add this exact redirect URI:<br><code>${esc(redirectUri())}</code><br>Delegated permissions: <code>Files.ReadWrite</code>, <code>User.Read</code>. The page must be served over <code>https://</code> or <code>http://localhost</code> (not <code>file://</code>).`,
+    help:`Register this page as a <b>Single-page application</b> in Entra and add this exact redirect URI:<br><code>${esc(redirectUri())}</code><br>Delegated permissions: <code>Files.ReadWrite</code>, <code>User.Read</code>. The page must be served over <code>https://</code> or <code>http://localhost</code> (not <code>file://</code>).<br>Workbook in OneDrive: <code>${esc(cfg.filePath)}</code>`,
     fields:[
       {name:"clientId",label:"Application (client) ID",value:cfg.clientId,placeholder:"00000000-0000-0000-0000-000000000000"},
       {name:"tenant",label:"Account type / tenant",value:cfg.tenant,placeholder:"common"},
-      {name:"filePath",label:"Workbook path in OneDrive",value:cfg.filePath,placeholder:"Household/Household Tracker.xlsx"},
       {name:"currency",label:"Currency symbol",value:cfg.currency}],
     extra:`<div class="actions" style="margin:0 0 4px"><button type="button" class="btn ghost sm" id="expX">⬇ Export .xlsx</button><button type="button" class="btn ghost sm" id="impX">⬆ Import .xlsx</button><input type="file" id="impF" accept=".xlsx" class="hidden"></div>`,
     onSubmit(d){
-      Object.assign(cfg,{clientId:d.clientId.trim(),tenant:d.tenant.trim()||"common",filePath:d.filePath.trim()||DEFAULTS.filePath,currency:d.currency||"₱"});
+      Object.assign(cfg,{clientId:d.clientId.trim(),tenant:d.tenant.trim()||"common",currency:d.currency||"₱"});
       store.set("hh-cfg",cfg); location.reload();
     }});
   $("#expX").onclick = ()=>{
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([toXlsxBytes()],{type:"application/octet-stream"}));
-    a.download="Household Tracker.xlsx"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    a.download="2026_Household_Tracker.xlsx"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   };
   $("#impX").onclick = ()=>$("#impF").click();
   $("#impF").onchange = async ev=>{
